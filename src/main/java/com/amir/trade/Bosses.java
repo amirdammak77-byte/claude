@@ -36,10 +36,10 @@ public final class Bosses {
     static final String GOAT_TAG = "tr_goat_army";
     static final String BRIANNA_TAG = "tr_brianna";
 
-    private static final ServerBossEvent MEGA_BAR = new ServerBossEvent(
+    private static final ServerBossEvent MEGA_BAR = new ServerBossEvent(UUID.randomUUID(),
             Component.literal("MEGA Warden").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD),
             BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.NOTCHED_10);
-    private static final ServerBossEvent GOAT_BAR = new ServerBossEvent(
+    private static final ServerBossEvent GOAT_BAR = new ServerBossEvent(UUID.randomUUID(),
             Component.literal("Goat Army").withStyle(ChatFormatting.WHITE),
             BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
 
@@ -59,7 +59,7 @@ public final class Bosses {
 
     public static boolean spawnMegaWarden(ServerLevel l, ServerPlayer p) {
         for (Entity e : l.getAllEntities()) {
-            if (e.getTags().contains(MEGA_TAG) && e.isAlive()) {
+            if (e.entityTags().contains(MEGA_TAG) && e.isAlive()) {
                 p.sendSystemMessage(Component.literal("The MEGA Warden is already alive!").withStyle(ChatFormatting.RED));
                 return false;
             }
@@ -140,7 +140,7 @@ public final class Bosses {
         ServerTickEvents.END_SERVER_TICK.register(Bosses::tickServer);
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            if (!entity.getTags().contains(MEGA_TAG)) return;
+            if (!entity.entityTags().contains(MEGA_TAG)) return;
             MEGA_BAR.removeAllPlayers();
             MEGA_BAR.setVisible(false);
             if (source.getEntity() instanceof ServerPlayer killer) {
@@ -163,12 +163,12 @@ public final class Bosses {
             for (Entity e : l.getAllEntities()) list.add(e);
             for (Entity e : list) {
                 if (!e.isAlive()) continue;
-                if (e.getTags().contains(MEGA_TAG) && e instanceof LivingEntity w) {
+                if (e.entityTags().contains(MEGA_TAG) && e instanceof LivingEntity w) {
                     megaAlive = true;
                     MEGA_BAR.setProgress(Math.max(0f, Math.min(1f, w.getHealth() / w.getMaxHealth())));
-                } else if (e.getTags().contains(GOAT_TAG) && e instanceof Mob g) {
+                } else if (e.entityTags().contains(GOAT_TAG) && e instanceof Mob g) {
                     goatsAlive |= tickGoat(l, g);
-                } else if (e.getTags().contains(BRIANNA_TAG) && e instanceof Mob b) {
+                } else if (e.entityTags().contains(BRIANNA_TAG) && e instanceof Mob b) {
                     tickBrianna(l, b);
                 }
             }
@@ -205,7 +205,7 @@ public final class Bosses {
         LivingEntity target = null;
         double best = Double.MAX_VALUE;
         for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, area,
-                e -> e.isAlive() && e.getType().getCategory() == MobCategory.MONSTER && !e.getTags().contains(MEGA_TAG))) {
+                e -> e.isAlive() && e.getType().getCategory() == MobCategory.MONSTER && !e.entityTags().contains(MEGA_TAG))) {
             double d = e.distanceToSqr(g);
             if (d < best) { best = d; target = e; }
         }
@@ -213,7 +213,8 @@ public final class Bosses {
         if (tick % 10 == 0) g.getNavigation().moveTo(target, 1.6);
         if (best < 2.6 * 2.6 && (tick + g.getId()) % 15 == 0) {
             target.hurtServer(l, l.damageSources().mobAttack(g), 8f);
-            target.knockback(1.0, g.getX() - target.getX(), g.getZ() - target.getZ());
+            Vec3 push = new Vec3(target.getX() - g.getX(), 0, target.getZ() - g.getZ()).normalize().scale(0.9);
+            target.setDeltaMovement(target.getDeltaMovement().add(push.x, 0.35, push.z));
             Fx.sound(l, g.position(), SoundEvents.GOAT_RAM_IMPACT, 1f, 1f);
         }
         return true;

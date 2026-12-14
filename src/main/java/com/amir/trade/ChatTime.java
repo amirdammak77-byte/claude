@@ -33,7 +33,7 @@ public final class ChatTime {
             if (word.isEmpty()) return;
             sender.level().getServer().execute(() -> {
                 var stack = Trades.makeChatItem(word);
-                if (!sender.getInventory().add(stack)) sender.drop(stack, false);
+                Fx.give(sender, stack);
                 Fx.sound(sender.level(), sender.position(), SoundEvents.ITEM_PICKUP, 1f, 1f);
                 sender.sendSystemMessage(Component.literal("You got ").withStyle(ChatFormatting.GREEN)
                         .append(Component.literal("<Chat> " + word).withStyle(ChatFormatting.WHITE))

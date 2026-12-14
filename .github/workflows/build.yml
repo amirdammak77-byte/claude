@@ -34,6 +34,33 @@ jobs:
       - name: Build
         run: gradle build --stacktrace
 
+      - name: API report (only when the build fails)
+        if: failure()
+        run: |
+          set +e
+          JARS=$(find ~/.gradle .gradle -name "*.jar" 2>/dev/null | grep -iE "minecraft-(merged|common|clientonly|client|server)|minecraft.*26\.3" | grep -v sources | head -5)
+          echo "MC jars: $JARS"
+          CP=$(echo $JARS | tr ' ' ':')
+          show() { echo "===== $1 ====="; javap -cp "$CP" "$1" 2>&1 | grep -iE "$2" | head -40; }
+          show net.minecraft.world.inventory.ContainerInput "public|[A-Z_]+;"
+          show net.minecraft.world.item.Items "PANE|GLASS"
+          show net.minecraft.world.entity.EntityType "LIGHTN"
+          show net.minecraft.world.entity.player.Player " drop\(|inventory"
+          show net.minecraft.world.entity.player.Inventory " add\(|placeItem"
+          show net.minecraft.world.entity.LivingEntity "knockback|hurtServer|addEffect"
+          show net.minecraft.world.entity.Entity "entityTags|addTag|teleportTo|setPos\(|push\(|setDeltaMovement|discard"
+          show net.minecraft.world.inventory.AbstractContainerMenu "clicked|quickMoveStack|removed|sendAllData|broadcastChanges|moveItemStackTo"
+          show net.minecraft.client.gui.GuiGraphicsExtractor "public"
+          show net.minecraft.server.level.ServerBossEvent "public"
+          show net.minecraft.world.item.component.ItemLore "public"
+          show net.minecraft.world.entity.Mob "Persistence|getNavigation|setNoAi"
+          echo "===== fabric api classes ====="
+          for j in $(find ~/.gradle -name "fabric-*.jar" 2>/dev/null | grep -v sources); do unzip -l "$j" 2>/dev/null | grep -oE "net/fabricmc/fabric/api/[a-z/]*(creativetab|itemgroup|hud|attachment/v1|message|tick|player)[A-Za-z/]*\.class"; done | sort -u | head -80
+          for c in net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry\$Builder; do
+            J=$(for j in $(find ~/.gradle -name "fabric-*.jar" | grep -v sources); do unzip -l "$j" 2>/dev/null | grep -q "$(echo $c | tr . / ).class" && echo $j; done | head -1)
+            echo "===== $c ($J) ====="; [ -n "$J" ] && javap -cp "$J:$CP" "$c" 2>&1 | head -30
+          done
+
       - uses: actions/upload-artifact@v4
         with:
           name: trade-anything-mod

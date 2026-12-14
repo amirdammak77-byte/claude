@@ -122,7 +122,8 @@ public final class Abilities {
             case FLYING_HAMMER -> {
                 Fx.sound(l, p.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1f, 0.5f);
                 Hit h = ray(l, p, 60, ParticleTypes.ELECTRIC_SPARK);
-                var bolt = EntityType.LIGHTNING_BOLT.create(l, EntitySpawnReason.TRIGGERED);
+                var boltType = EntityType.byString("lightning_bolt").orElse(null);
+                var bolt = boltType == null ? null : boltType.create(l, EntitySpawnReason.TRIGGERED);
                 if (bolt != null) {
                     bolt.setPos(h.pos());
                     l.addFreshEntity(bolt);

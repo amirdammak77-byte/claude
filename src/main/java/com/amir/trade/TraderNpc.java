@@ -17,7 +17,7 @@ public final class TraderNpc {
 
     public static void init() {
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (!entity.getTags().contains(TAG)) return InteractionResult.PASS;
+            if (!entity.entityTags().contains(TAG)) return InteractionResult.PASS;
             if (world instanceof ServerLevel && player instanceof ServerPlayer sp) TradeMenu.open(sp);
             return InteractionResult.SUCCESS;
         });

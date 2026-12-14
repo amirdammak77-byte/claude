@@ -12,13 +12,15 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
@@ -53,6 +55,16 @@ public class TradeMenu extends ChestMenu {
         Fx.sound(p.level(), p.position(), SoundEvents.VILLAGER_TRADE, 1f, 1f);
     }
 
+    /** Looks an item up by id, so a renamed item can't break the build. */
+    private static Item item(String id, Item fallback) {
+        Item i = BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id));
+        return (i == null || i == Items.AIR) ? fallback : i;
+    }
+
+    private static final Item GRAY_PANE = item("gray_stained_glass_pane", Items.BARRIER);
+    private static final Item LIME_PANE = item("lime_stained_glass_pane", Items.EMERALD_BLOCK);
+    private static final Item RED_PANE = item("red_stained_glass_pane", Items.REDSTONE_BLOCK);
+
     private static String fmt(long n) { return NumberFormat.getIntegerInstance(Locale.US).format(n); }
 
     private static ItemStack icon(Item item, Component name, Component... lore) {
@@ -70,14 +82,14 @@ public class TradeMenu extends ChestMenu {
 
     /** Redraws every decoration slot from the current input item. */
     private void refresh() {
-        ItemStack pane = icon(Items.GRAY_STAINED_GLASS_PANE, Component.literal(" "));
+        ItemStack pane = icon(GRAY_PANE, Component.literal(" "));
         for (int i = 0; i < SIZE; i++) if (i != IN) box.setItem(i, pane.copy());
 
         int ep = ModAttachments.getEp(owner);
         box.setItem(INFO, icon(Items.EMERALD, t("Your emeralds: " + fmt(ep), ChatFormatting.GREEN, ChatFormatting.BOLD),
                 t("Put ANY item in the left slot", ChatFormatting.GRAY),
                 t("or a <Chat> word from Chat Time", ChatFormatting.GRAY)));
-        box.setItem(PLUS, icon(Items.LIME_STAINED_GLASS_PANE, t("+", ChatFormatting.GREEN, ChatFormatting.BOLD)));
+        box.setItem(PLUS, icon(LIME_PANE, t("+", ChatFormatting.GREEN, ChatFormatting.BOLD)));
         box.setItem(ARROW, icon(Items.ARROW, t("→", ChatFormatting.WHITE, ChatFormatting.BOLD)));
 
         int sold = ModAttachments.getArms(owner);
@@ -92,7 +104,7 @@ public class TradeMenu extends ChestMenu {
         if (in.isEmpty()) {
             box.setItem(COST, icon(Items.EMERALD, t("? emeralds", ChatFormatting.GREEN)));
             box.setItem(OUT, icon(Items.BARRIER, t("Put an item to trade", ChatFormatting.GRAY)));
-            box.setItem(BUTTON, icon(Items.RED_STAINED_GLASS_PANE, t("TRADE", ChatFormatting.RED, ChatFormatting.BOLD)));
+            box.setItem(BUTTON, icon(RED_PANE, t("TRADE", ChatFormatting.RED, ChatFormatting.BOLD)));
             broadcastChanges();
             return;
         }
@@ -100,7 +112,7 @@ public class TradeMenu extends ChestMenu {
         if (offer.isEmpty()) {
             box.setItem(COST, icon(Items.EMERALD, t("—", ChatFormatting.GRAY)));
             box.setItem(OUT, icon(Items.BARRIER, t("The Trader doesn't want this", ChatFormatting.RED)));
-            box.setItem(BUTTON, icon(Items.RED_STAINED_GLASS_PANE, t("CAN'T TRADE", ChatFormatting.RED, ChatFormatting.BOLD)));
+            box.setItem(BUTTON, icon(RED_PANE, t("CAN'T TRADE", ChatFormatting.RED, ChatFormatting.BOLD)));
             broadcastChanges();
             return;
         }
@@ -110,7 +122,7 @@ public class TradeMenu extends ChestMenu {
             ItemStack em = icon(Items.EMERALD, t("+" + fmt(o.cost()) + " emeralds", ChatFormatting.GREEN, ChatFormatting.BOLD));
             em.setCount(Math.max(1, Math.min(64, o.cost() / Trades.SELL_PER_ITEM)));
             box.setItem(OUT, em);
-            box.setItem(BUTTON, icon(Items.LIME_STAINED_GLASS_PANE, t("SELL", ChatFormatting.GREEN, ChatFormatting.BOLD),
+            box.setItem(BUTTON, icon(LIME_PANE, t("SELL", ChatFormatting.GREEN, ChatFormatting.BOLD),
                     t("Click to sell the whole stack", ChatFormatting.GRAY)));
         } else {
             boolean afford = ep >= o.cost();
@@ -118,8 +130,8 @@ public class TradeMenu extends ChestMenu {
                     t("You have " + fmt(ep), ChatFormatting.GRAY)));
             box.setItem(OUT, o.result().get());
             box.setItem(BUTTON, afford
-                    ? icon(Items.LIME_STAINED_GLASS_PANE, t("TRADE", ChatFormatting.GREEN, ChatFormatting.BOLD), t("Click to trade!", ChatFormatting.GRAY))
-                    : icon(Items.RED_STAINED_GLASS_PANE, t("Not enough emeralds", ChatFormatting.RED, ChatFormatting.BOLD),
+                    ? icon(LIME_PANE, t("TRADE", ChatFormatting.GREEN, ChatFormatting.BOLD), t("Click to trade!", ChatFormatting.GRAY))
+                    : icon(RED_PANE, t("Not enough emeralds", ChatFormatting.RED, ChatFormatting.BOLD),
                         t("Need " + fmt(o.cost() - ep) + " more", ChatFormatting.GRAY)));
         }
         broadcastChanges();
@@ -146,7 +158,7 @@ public class TradeMenu extends ChestMenu {
             in.shrink(o.consume());
             box.setItem(IN, in.isEmpty() ? ItemStack.EMPTY : in);
             ItemStack result = o.result().get();
-            if (!owner.getInventory().add(result)) owner.drop(result, false);
+            Fx.give(owner, result);
         }
         Fx.sound(l, owner.position(), SoundEvents.VILLAGER_YES, 1f, 1f);
         Fx.sound(l, owner.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.5f);
@@ -164,14 +176,14 @@ public class TradeMenu extends ChestMenu {
     }
 
     @Override
-    public void clicked(int slotId, int button, ClickType type, Player player) {
+    public void clicked(int slotId, int button, ContainerInput type, Player player) {
         // No dragging / double-click collecting: they could steal the decoration items.
-        if (type == ClickType.QUICK_CRAFT || type == ClickType.PICKUP_ALL || type == ClickType.CLONE) {
+        if (type == ContainerInput.QUICK_CRAFT || type == ContainerInput.PICKUP_ALL || type == ContainerInput.CLONE) {
             sendAllDataToRemote();
             return;
         }
         if (slotId >= 0 && slotId < SIZE && slotId != IN) {
-            if (type == ClickType.PICKUP) {
+            if (type == ContainerInput.PICKUP) {
                 if (slotId == BUTTON) doTrade();
                 else if (slotId == ARM) sellArm();
             }
@@ -206,6 +218,6 @@ public class TradeMenu extends ChestMenu {
         ItemStack in = box.removeItemNoUpdate(IN);
         for (int i = 0; i < SIZE; i++) box.setItem(i, ItemStack.EMPTY);
         super.removed(player);
-        if (!in.isEmpty()) player.getInventory().placeItemBackInInventory(in);
+        if (!in.isEmpty() && player instanceof ServerPlayer sp) Fx.give(sp, in);
     }
 }

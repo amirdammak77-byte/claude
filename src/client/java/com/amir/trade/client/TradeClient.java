@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -45,7 +45,7 @@ public class TradeClient implements ClientModInitializer {
 
     private static String fmt(long n) { return NumberFormat.getIntegerInstance(Locale.US).format(n); }
 
-    private static void render(GuiGraphics g, DeltaTracker delta) {
+    private static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
         Font font = mc.font;
@@ -60,9 +60,9 @@ public class TradeClient implements ClientModInitializer {
         g.pose().pushMatrix();
         g.pose().translate(x, y - 1);
         g.pose().scale(0.6f, 0.6f);
-        g.renderItem(EMERALD, 0, 0);
+        g.item(EMERALD, 0, 0);
         g.pose().popMatrix();
-        g.drawString(font, text, x + 11, y, 0xFF55FF55, true);
+        g.text(font, text, x + 11, y, 0xFF55FF55, true);
 
         // big "+N" popup next to the crosshair
         if (popupTicks > 0) {
@@ -76,12 +76,12 @@ public class TradeClient implements ClientModInitializer {
             g.pose().pushMatrix();
             g.pose().translate(px, py);
             g.pose().scale(scale, scale);
-            g.drawString(font, pop, 0, 0, (alpha << 24) | 0x55FF55, true);
+            g.text(font, pop, 0, 0, (alpha << 24) | 0x55FF55, true);
             g.pose().popMatrix();
             g.pose().pushMatrix();
             g.pose().translate(px + font.width(pop) * scale + 2, py - 4);
             g.pose().scale(1.5f, 1.5f);
-            g.renderItem(EMERALD, 0, 0);
+            g.item(EMERALD, 0, 0);
             g.pose().popMatrix();
         }
     }
