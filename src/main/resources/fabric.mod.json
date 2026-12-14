@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "trade",
+  "version": "${version}",
+  "name": "Trade Anything",
+  "description": "Minecraft but You Can TRADE Anything - emerald points, Trade-A-Nator, Chat Time, MEGA Warden, Goat Army...",
+  "authors": [
+    "Amir Dammak"
+  ],
+  "icon": "assets/trade/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.amir.trade.TradeMod"
+    ],
+    "client": [
+      "com.amir.trade.client.TradeClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

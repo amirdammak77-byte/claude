@@ -1,0 +1,40 @@
+name: Build Trade Anything mod
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Use newest Fabric versions for 26.3
+        run: |
+          LOADER=$(curl -fsS https://meta.fabricmc.net/v2/versions/loader | jq -r '[.[] | select(.stable==true)][0].version')
+          API=$(curl -fsS 'https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%2226.3%22%5D&loaders=%5B%22fabric%22%5D' | jq -r '.[0].version_number')
+          LOOM=$(curl -fsS https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml | grep -oP '(?<=<version>)1\.17\.[0-9]+(?=</version>)' | sort -V | tail -1 || true)
+          [ -z "$LOOM" ] && LOOM=1.17-SNAPSHOT
+          echo "Loader=$LOADER  FabricAPI=$API  Loom=$LOOM"
+          sed -i "s/^loader_version=.*/loader_version=$LOADER/" gradle.properties
+          sed -i "s/^fabric_api_version=.*/fabric_api_version=$API/" gradle.properties
+          sed -i "s/^loom_version=.*/loom_version=$LOOM/" gradle.properties
+          cat gradle.properties
+
+      - name: Build
+        run: gradle build --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trade-anything-mod
+          path: build/libs/trade-anything-*.jar

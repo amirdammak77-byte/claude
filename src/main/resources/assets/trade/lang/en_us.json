@@ -1,0 +1,17 @@
+{
+  "item.trade.trade_a_nator": "§aTrade-A-Nator",
+  "item.trade.golden_gun": "§6Golden Gun",
+  "item.trade.bazooka": "§2Bazooka",
+  "item.trade.water_balloon": "§bWater Balloon",
+  "item.trade.cloud_pump": "§fCloud Pump",
+  "item.trade.ender_particle": "§dEnder Particle",
+  "item.trade.flying_hammer": "§7Flying Hammer",
+  "item.trade.tree_faller": "§cTree Faller",
+  "item.trade.desert_infi_bottle": "§eDesert Infi Bottle",
+  "item.trade.goat_army": "§fGoat Army",
+  "item.trade.mega_warden": "§3MEGA Warden",
+  "item.trade.brianna": "§dBrianna",
+  "item.trade.chat_time": "§bChat Time",
+  "item.trade.chat_message": "§f<Chat>",
+  "itemGroup.trade": "Trade Anything"
+}
